@@ -6,3 +6,7 @@ dist-ssr
 .vite
 
 *.tsbuildinfo
+
+# Local secrets
+.env
+.env.local

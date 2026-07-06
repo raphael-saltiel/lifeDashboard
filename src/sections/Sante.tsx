@@ -1,13 +1,6 @@
 import { colors } from '../theme'
 import { serif, Card, SectionHeader } from '../ui'
-
-interface Props {
-  dexcomOn: boolean
-  connect: () => void
-  glucoseNow: string
-  glucoseAvg: string
-  glucoseUnit: string
-}
+import { useData } from '../data/store'
 
 const connectedChip = (
   <span
@@ -24,17 +17,44 @@ const connectedChip = (
   </span>
 )
 
-export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }: Props) {
+export function Sante() {
+  const { settings, updateSettings } = useData()
   const { ink, dim, faint } = colors
+
+  const mmol = settings.unite_glycemie === 'mmol/L'
+  const glucoseNow = mmol ? '5,6' : '101'
+  const glucoseAvg = mmol ? '6,1' : '110'
+  const glucoseUnit = settings.unite_glycemie
+  const dexcomOn = settings.dexcom_connecte
 
   return (
     <section
       style={{ display: 'flex', flexDirection: 'column', gap: 18, animation: 'fadeUp 0.5s ease both' }}
     >
       <SectionHeader
-        eyebrow="Nuit du 5 au 6 juillet"
+        eyebrow="Cette nuit"
         title="Santé"
-        subtitle="Bonne récupération, feu vert pour la séance de demain."
+        subtitle="Récupération et glycémie, synchronisées depuis tes capteurs."
+        right={
+          <button
+            onClick={() =>
+              updateSettings({ unite_glycemie: mmol ? 'mg/dL' : 'mmol/L' })
+            }
+            className="ghost-btn"
+            style={{
+              border: `1.5px solid ${colors.sand}`,
+              cursor: 'pointer',
+              background: colors.card,
+              color: dim,
+              borderRadius: 980,
+              padding: '7px 14px',
+              fontSize: 12.5,
+              fontWeight: 600,
+            }}
+          >
+            Unité : {glucoseUnit}
+          </button>
+        }
       />
 
       <div
@@ -45,16 +65,9 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
           alignItems: 'start',
         }}
       >
-        {/* ---- Whoop ---- */}
+        {/* ---- Whoop (données capteur) ---- */}
         <Card>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 18,
-            }}
-          >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
             <div style={{ fontFamily: serif, fontSize: 20 }}>Whoop</div>
             {connectedChip}
           </div>
@@ -77,15 +90,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
                   }}
                 />
               </svg>
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <span style={{ fontSize: 22, fontWeight: 700 }}>
                   68<span style={{ fontSize: 13 }}>%</span>
                 </span>
@@ -100,15 +105,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
           </div>
 
           <div style={{ marginTop: 20 }}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: 13,
-                fontWeight: 600,
-                marginBottom: 7,
-              }}
-            >
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600, marginBottom: 7 }}>
               <span>Sommeil</span>
               <span style={{ color: dim }}>7h12</span>
             </div>
@@ -117,16 +114,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
               <div style={{ width: '26%', background: '#C57F76' }} />
               <div style={{ width: '51%', background: '#E8D5BE' }} />
             </div>
-            <div
-              style={{
-                display: 'flex',
-                gap: 14,
-                marginTop: 8,
-                fontSize: 11.5,
-                color: faint,
-                flexWrap: 'wrap',
-              }}
-            >
+            <div style={{ display: 'flex', gap: 14, marginTop: 8, fontSize: 11.5, color: faint, flexWrap: 'wrap' }}>
               {[
                 { c: '#826752', label: 'Profond 1h38' },
                 { c: '#C57F76', label: 'Paradoxal 1h51' },
@@ -142,15 +130,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
 
           <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
             <div style={{ flex: 1, background: colors.cardSoft, borderRadius: 16, padding: 14 }}>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  color: faint,
-                }}
-              >
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: faint }}>
                 VFC
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 6px' }}>
@@ -159,53 +139,28 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
               <svg width="100%" height="26" viewBox="0 0 140 26" preserveAspectRatio="none">
                 <polyline
                   points="0,20 20,17 40,19 60,13 80,15 100,9 120,12 140,6"
-                  style={{
-                    fill: 'none',
-                    stroke: '#C57F76',
-                    strokeWidth: 2,
-                    strokeLinecap: 'round',
-                    strokeLinejoin: 'round',
-                  }}
+                  style={{ fill: 'none', stroke: '#C57F76', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }}
                 />
               </svg>
-              <div style={{ fontSize: 11.5, color: '#71875F', fontWeight: 600, marginTop: 4 }}>
-                +8 ms vs moyenne 7 j
-              </div>
+              <div style={{ fontSize: 11.5, color: '#71875F', fontWeight: 600, marginTop: 4 }}>+8 ms vs moyenne 7 j</div>
             </div>
             <div style={{ flex: 1, background: colors.cardSoft, borderRadius: 16, padding: 14 }}>
-              <div
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
-                  color: faint,
-                }}
-              >
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: faint }}>
                 FC repos
               </div>
               <div style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 6px' }}>
                 46 <span style={{ fontSize: 12, fontWeight: 600, color: dim }}>bpm</span>
               </div>
-              <div style={{ fontSize: 11.5, color: dim, lineHeight: 1.45 }}>
-                Stable sur les 7 derniers jours
-              </div>
+              <div style={{ fontSize: 11.5, color: dim, lineHeight: 1.45 }}>Stable sur les 7 derniers jours</div>
             </div>
           </div>
         </Card>
 
-        {/* ---- Dexcom ---- */}
+        {/* ---- Dexcom : état connecté / non connecté (persisté dans les réglages) ---- */}
         {!dexcomOn ? (
           <Card
             padding="40px 24px"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textAlign: 'center',
-              gap: 6,
-            }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 6 }}
           >
             <div
               style={{
@@ -219,29 +174,17 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
                 marginBottom: 8,
               }}
             >
-              <svg
-                width="26"
-                height="26"
-                viewBox="0 0 24 24"
-                style={{
-                  fill: 'none',
-                  stroke: '#BA5F41',
-                  strokeWidth: 1.9,
-                  strokeLinecap: 'round',
-                  strokeLinejoin: 'round',
-                }}
-              >
+              <svg width="26" height="26" viewBox="0 0 24 24" style={{ fill: 'none', stroke: '#BA5F41', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' }}>
                 <path d="M12 2.7c3.5 4.2 6.3 7.6 6.3 11a6.3 6.3 0 1 1-12.6 0c0-3.4 2.8-6.8 6.3-11z" />
               </svg>
             </div>
             <div style={{ fontFamily: serif, fontSize: 22 }}>Dexcom G6</div>
             <div style={{ fontSize: 13.5, color: dim, lineHeight: 1.55, maxWidth: 300 }}>
-              Connecte ton capteur pour suivre ta glycémie en continu, avec la plage cible
-              directement sur la courbe.
+              Connecte ton capteur pour suivre ta glycémie en continu, avec la plage cible directement sur la courbe.
             </div>
             <button
               className="scale-btn"
-              onClick={connect}
+              onClick={() => updateSettings({ dexcom_connecte: true })}
               style={{
                 marginTop: 14,
                 border: 'none',
@@ -259,45 +202,26 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
           </Card>
         ) : (
           <Card>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 18,
-              }}
-            >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div style={{ fontFamily: serif, fontSize: 20 }}>Dexcom G6</div>
-              {connectedChip}
+              <button
+                onClick={() => updateSettings({ dexcom_connecte: false })}
+                title="Déconnecter"
+                style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 0 }}
+              >
+                {connectedChip}
+              </button>
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
               <span style={{ fontSize: 34, fontWeight: 700 }}>{glucoseNow}</span>
               <span style={{ fontSize: 13, fontWeight: 600, color: dim }}>{glucoseUnit}</span>
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                style={{
-                  fill: 'none',
-                  stroke: '#71875F',
-                  strokeWidth: 2.2,
-                  strokeLinecap: 'round',
-                  strokeLinejoin: 'round',
-                  alignSelf: 'center',
-                }}
-              >
+              <svg width="18" height="18" viewBox="0 0 24 24" style={{ fill: 'none', stroke: '#71875F', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', alignSelf: 'center' }}>
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </div>
             <div style={{ fontSize: 12.5, color: dim, marginTop: 2 }}>Stable, dans la plage cible</div>
             <div style={{ position: 'relative', marginTop: 18 }}>
-              <svg
-                width="100%"
-                height="110"
-                viewBox="0 0 300 110"
-                preserveAspectRatio="none"
-                style={{ display: 'block' }}
-              >
+              <svg width="100%" height="110" viewBox="0 0 300 110" preserveAspectRatio="none" style={{ display: 'block' }}>
                 <rect x="0" y="30" width="300" height="46" rx="8" style={{ fill: '#E4EAD6', opacity: 0.55 }} />
                 <path
                   d="M0,58 C20,52 35,40 55,46 S90,72 115,64 S150,38 175,44 S215,70 240,62 S280,50 300,55"
@@ -305,15 +229,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
                 />
                 <circle cx="300" cy="55" r="4.5" style={{ fill: '#BA5F41' }} />
               </svg>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: 11,
-                  color: faint,
-                  marginTop: 6,
-                }}
-              >
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: faint, marginTop: 6 }}>
                 <span>06:00</span>
                 <span>09:00</span>
                 <span>12:00</span>
@@ -323,15 +239,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
             </div>
             <div style={{ display: 'flex', gap: 12, marginTop: 18 }}>
               <div style={{ flex: 1, background: colors.cardSoft, borderRadius: 16, padding: 14 }}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                    color: faint,
-                  }}
-                >
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: faint }}>
                   Dans la cible
                 </div>
                 <div style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>
@@ -339,15 +247,7 @@ export function Sante({ dexcomOn, connect, glucoseNow, glucoseAvg, glucoseUnit }
                 </div>
               </div>
               <div style={{ flex: 1, background: colors.cardSoft, borderRadius: 16, padding: 14 }}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 700,
-                    letterSpacing: '0.06em',
-                    textTransform: 'uppercase',
-                    color: faint,
-                  }}
-                >
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: faint }}>
                   Moyenne 24 h
                 </div>
                 <div style={{ fontSize: 20, fontWeight: 700, marginTop: 4 }}>

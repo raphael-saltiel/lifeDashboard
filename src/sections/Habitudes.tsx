@@ -1,15 +1,28 @@
+import { useState } from 'react'
 import { colors } from '../theme'
 import { serif, Card, SectionHeader } from '../ui'
-import { habitDefs, heatColors, heatValues, type HabitKey } from '../data'
+import { useData } from '../data/store'
+import { habitDoneToday, habitStreak, heatmap } from '../data/derive'
+import { AddButton, fieldStyle, Modal, primaryBtnStyle, TrashButton } from '../components/kit'
 
-interface Props {
-  habits: Record<HabitKey, boolean>
-  toggle: (k: HabitKey) => void
-  doneLab: string
-}
+const heatColors = ['#F0E6D3', '#D9E3C8', '#AFC49A', '#71875F']
 
-export function Habitudes({ habits, toggle, doneLab }: Props) {
+export function Habitudes() {
+  const { habits, logs, toggleHabitToday, addHabit, deleteHabit } = useData()
   const { ink, faint } = colors
+  const [adding, setAdding] = useState(false)
+  const [name, setName] = useState('')
+
+  const doneCount = habits.filter((h) => habitDoneToday(logs, h.id)).length
+  const doneLab = `${doneCount} sur ${habits.length}`
+  const { cells, regularity } = heatmap(logs, habits, 30)
+
+  const submit = () => {
+    if (!name.trim()) return
+    addHabit(name)
+    setName('')
+    setAdding(false)
+  }
 
   return (
     <section
@@ -23,59 +36,70 @@ export function Habitudes({ habits, toggle, doneLab }: Props) {
 
       <Card padding={12}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {habitDefs.map((h) => {
-            const on = habits[h.k]
-            const streakLab = (on ? h.streak + 1 : h.streak) + ' j de série'
+          {habits.map((h) => {
+            const on = habitDoneToday(logs, h.id)
+            const streak = habitStreak(logs, h.id)
             return (
-              <button
-                key={h.k}
+              <div
+                key={h.id}
                 className="habit-row"
-                onClick={() => toggle(h.k)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 14,
-                  padding: '14px 12px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  background: 'transparent',
+                  padding: '10px 12px',
                   borderRadius: 16,
-                  textAlign: 'left',
                 }}
               >
-                <span
+                <button
+                  onClick={() => toggleHabitToday(h.id)}
                   style={{
-                    width: 28,
-                    height: 28,
-                    flexShrink: 0,
-                    borderRadius: '50%',
-                    border: `2px solid ${on ? '#71875F' : colors.crust}`,
-                    background: on ? '#71875F' : 'transparent',
                     display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    transition: 'all 0.25s cubic-bezier(0.34,1.56,0.64,1)',
+                    gap: 14,
+                    flex: 1,
+                    minWidth: 0,
+                    border: 'none',
+                    cursor: 'pointer',
+                    background: 'transparent',
+                    textAlign: 'left',
+                    padding: '4px 0',
                   }}
                 >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
+                  <span
                     style={{
-                      fill: 'none',
-                      stroke: colors.card,
-                      strokeWidth: 3.2,
-                      strokeLinecap: 'round',
-                      strokeLinejoin: 'round',
-                      opacity: on ? 1 : 0,
+                      width: 28,
+                      height: 28,
+                      flexShrink: 0,
+                      borderRadius: '50%',
+                      border: `2px solid ${on ? '#71875F' : colors.crust}`,
+                      background: on ? '#71875F' : 'transparent',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'all 0.25s cubic-bezier(0.34,1.56,0.64,1)',
                     }}
                   >
-                    <path d="M5 13l4 4 10-11" />
-                  </svg>
-                </span>
-                <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: on ? faint : ink }}>
-                  {h.name}
-                </span>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      style={{
+                        fill: 'none',
+                        stroke: colors.card,
+                        strokeWidth: 3.2,
+                        strokeLinecap: 'round',
+                        strokeLinejoin: 'round',
+                        opacity: on ? 1 : 0,
+                      }}
+                    >
+                      <path d="M5 13l4 4 10-11" />
+                    </svg>
+                  </span>
+                  <span style={{ flex: 1, fontSize: 15, fontWeight: 600, color: on ? faint : ink }}>
+                    {h.name}
+                  </span>
+                </button>
                 <span
                   style={{
                     fontSize: 12,
@@ -84,13 +108,19 @@ export function Habitudes({ habits, toggle, doneLab }: Props) {
                     background: '#E4EAD6',
                     borderRadius: 980,
                     padding: '4px 11px',
+                    flexShrink: 0,
                   }}
                 >
-                  {streakLab}
+                  {streak} j de série
                 </span>
-              </button>
+                <TrashButton onClick={() => deleteHabit(h.id)} />
+              </div>
             )
           })}
+
+          <div style={{ padding: '8px 4px 4px' }}>
+            <AddButton label="Ajouter une habitude" onClick={() => setAdding(true)} />
+          </div>
         </div>
       </Card>
 
@@ -105,22 +135,17 @@ export function Habitudes({ habits, toggle, doneLab }: Props) {
             gap: 8,
           }}
         >
-          <div style={{ fontFamily: serif, fontSize: 20 }}>Juin en rétrospective</div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: '#71875F' }}>87 % de régularité</div>
+          <div style={{ fontFamily: serif, fontSize: 20 }}>30 derniers jours</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: '#71875F' }}>
+            {regularity} % de régularité
+          </div>
         </div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, 1fr)',
-            gap: 5,
-            maxWidth: 340,
-          }}
-        >
-          {heatValues.map((v, i) => (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 5, maxWidth: 360 }}>
+          {cells.map((c, i) => (
             <div
               key={i}
-              title={`${i + 1} juin : ${v} habitude${v > 1 ? 's' : ''} sur 3`}
-              style={{ aspectRatio: '1', borderRadius: 7, background: heatColors[v] }}
+              title={c.tip}
+              style={{ aspectRatio: '1', borderRadius: 7, background: heatColors[c.value] }}
             />
           ))}
         </div>
@@ -141,6 +166,24 @@ export function Habitudes({ habits, toggle, doneLab }: Props) {
           <span>Plus</span>
         </div>
       </Card>
+
+      {adding && (
+        <Modal title="Nouvelle habitude" onClose={() => setAdding(false)}>
+          <input
+            autoFocus
+            placeholder="Ex. Boire 2 L d’eau"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submit()}
+            style={fieldStyle}
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <button onClick={submit} style={primaryBtnStyle(!name.trim())} disabled={!name.trim()}>
+              Ajouter
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   )
 }

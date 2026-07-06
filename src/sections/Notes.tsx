@@ -1,16 +1,20 @@
+import { useState } from 'react'
 import { colors } from '../theme'
 import { SectionHeader } from '../ui'
-import type { Note } from '../data'
+import { useData } from '../data/store'
+import { relativeWhen } from '../lib/dates'
+import { TrashButton } from '../components/kit'
 
-interface Props {
-  notes: Note[]
-  draft: string
-  setDraft: (v: string) => void
-  addNote: () => void
-}
-
-export function Notes({ notes, draft, setDraft, addNote }: Props) {
+export function Notes() {
+  const { notes, addNote, deleteNote } = useData()
   const { ink, faint } = colors
+  const [draft, setDraft] = useState('')
+
+  const submit = () => {
+    if (!draft.trim()) return
+    addNote(draft)
+    setDraft('')
+  }
 
   return (
     <section
@@ -23,7 +27,7 @@ export function Notes({ notes, draft, setDraft, addNote }: Props) {
       }}
     >
       <SectionHeader
-        eyebrow={`${notes.length} notes`}
+        eyebrow={`${notes.length} note${notes.length > 1 ? 's' : ''}`}
         title="Brain dump"
         subtitle="Tout ce qui traverse. Tu trieras plus tard, ou jamais."
       />
@@ -44,6 +48,9 @@ export function Notes({ notes, draft, setDraft, addNote }: Props) {
           placeholder="Écris ce qui te passe par la tête…"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit()
+          }}
           style={{
             flex: 1,
             border: 'none',
@@ -58,7 +65,7 @@ export function Notes({ notes, draft, setDraft, addNote }: Props) {
         />
         <button
           className="dark-btn"
-          onClick={addNote}
+          onClick={submit}
           style={{
             border: 'none',
             cursor: 'pointer',
@@ -75,20 +82,34 @@ export function Notes({ notes, draft, setDraft, addNote }: Props) {
         </button>
       </div>
 
+      {notes.length === 0 && (
+        <div style={{ fontSize: 14, color: faint, padding: '6px 2px' }}>
+          Rien encore. Ta première pensée attend juste au-dessus.
+        </div>
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {notes.map((n, i) => (
+        {notes.map((n) => (
           <div
-            key={i}
+            key={n.id}
             style={{
               background: colors.card,
               borderRadius: 18,
               boxShadow: '0 2px 10px rgba(93,72,49,0.06)',
               padding: '16px 18px',
               animation: 'fadeUp 0.35s ease both',
+              display: 'flex',
+              gap: 12,
+              alignItems: 'flex-start',
             }}
           >
-            <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>{n.text}</div>
-            <div style={{ fontSize: 11.5, color: faint, marginTop: 8, fontWeight: 600 }}>{n.when}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14.5, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{n.text}</div>
+              <div style={{ fontSize: 11.5, color: faint, marginTop: 8, fontWeight: 600 }}>
+                {relativeWhen(n.created_at)}
+              </div>
+            </div>
+            <TrashButton onClick={() => deleteNote(n.id)} />
           </div>
         ))}
       </div>

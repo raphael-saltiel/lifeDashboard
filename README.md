@@ -26,24 +26,59 @@ The design medium is **HTML/CSS/JS** — these are prototypes, not production co
 
 ---
 
-## Implementation (React + Vite + TypeScript)
+## Implementation (React + Vite + TypeScript + Supabase)
 
-The design has been implemented as an interactive React app that recreates the
-`Cadence` prototype pixel-for-pixel. All seven sections are built and wired to
-working navigation (sidebar on desktop ≥900px, bottom tabs on mobile), plus the
-global floating quick-note button and overlay.
+The `Cadence` design is implemented as a **real, data-backed app**, not a static
+mock. Every section reads and writes to a per-user Supabase (PostgreSQL) backend:
+you sign up, then add / edit / delete your own habits, notes, calendar events,
+training sessions, projects and budget — and it all persists and syncs across
+devices. Data is protected by row-level security (each account sees only its own).
+
+### Run it
 
 ```bash
 npm install
-npm run dev      # dev server (Vite)
-npm run build    # typecheck + production build
-npm run preview  # serve the production build
+
+# Preview instantly with in-memory demo data (no backend):
+VITE_DEMO=1 npm run dev
+
+# Real, persistent app — needs a Supabase project (see SUPABASE_SETUP.md):
+cp .env.example .env      # then fill in your Supabase URL + anon key
+npm run dev
 ```
 
-Source layout:
+`npm run build` typechecks + builds; `npm run preview` serves the build.
 
-- `src/App.tsx` — app shell: state, routing, sidebar, bottom nav, FAB, note overlay
-- `src/sections/` — one component per screen (Agenda, Sport, Habitudes, Sante, Finances, Projets, Notes, Plus)
-- `src/data.ts` — mock content (events, habits, finances, projects, notes) and settings defaults
+**Setup guide:** [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) — 5-minute walkthrough
+(create project, run `supabase/schema.sql`, paste keys). On first login you can
+seed realistic starter data or start blank.
+
+### What's real
+
+- **Agenda** — week/month calendar on real dates; add/complete/delete events; event
+  dots and quick-cards derive live from your data.
+- **Entraînement** — this week's sessions, load and discipline split derived from
+  calendar events tagged nage/velo/course; mark sessions done.
+- **Habitudes** — tap to check; streaks and the 30-day heatmap are computed from
+  the real check log; add/remove habits.
+- **Santé** — Whoop card (device sample) + Dexcom connect/connected state persisted
+  in settings; glycemia unit toggle persists.
+- **Finances** — editable monthly budget and spend-by-category; "reste à dépenser"
+  computed live.
+- **Projets pro** — add/edit/delete missions, cycle status, track progress.
+- **Brain dump** — add/delete notes, reachable anywhere via the floating button.
+- **Réglages** — preferences + sign out; sidebar on desktop ≥900px, bottom tabs on mobile.
+
+### Source layout
+
+- `src/Root.tsx` — gates: config-needed → login → data-load → welcome → app
+- `src/App.tsx` — dashboard shell: routing, sidebar, bottom nav, FAB, note overlay
+- `src/auth/` — Supabase auth context + login/signup screen
+- `src/data/store.tsx` — loads all entities and exposes CRUD actions (the data layer)
+- `src/data/derive.ts` — streaks, heatmap, training-week computed from raw rows
+- `src/sections/` — one component per screen, each consuming the store
+- `src/lib/` — Supabase client, date helpers, and the in-memory demo backend
+- `src/screens/` — config / loading / welcome gate screens
+- `src/components/kit.tsx`, `src/ui.tsx` — shared UI primitives
 - `src/theme.ts` — the warm palette and tag/status colors
-- `src/ui.tsx` — shared primitives (`Icon`, `Card`, `SectionHeader`)
+- `supabase/schema.sql` — tables, RLS policies, and the seed function
