@@ -1,18 +1,19 @@
-// In-memory stand-in for the Supabase client, used only when VITE_DEMO=1.
-// Lets the app run end-to-end with no backend — handy for previews and for
-// verifying the UI. It implements just the query surface store.tsx/AuthContext use.
+// A backend-free stand-in for the Supabase client. Two flavours are built on it:
+//  - demo  : pre-seeded, ephemeral (resets on reload) — for previews.
+//  - local : persisted to localStorage — a real, no-account personal backend.
+// It implements just the query surface that store.tsx / AuthContext use.
 import { addDays, todayISO, currentMonthKey } from './dates'
 
-const uid = 'demo-user'
 type Row = Record<string, any>
 type DB = Record<string, Row[]>
 
 const uuid = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
-    : 'id-' + Math.floor(performance.now() * 1000).toString(36)
+    : 'id-' + Math.floor(performance.now() * 1000).toString(36) + Math.floor(performance.now())
 
-function seedDb(): DB {
+/** Realistic starter data for a given user id. */
+export function seedData(uid: string): DB {
   const today = todayISO()
   const habitDefs = [
     ['Méditation 10 min', 0],
@@ -43,8 +44,7 @@ function seedDb(): DB {
   ].map(([text, m]) => ({ id: uuid(), user_id: uid, text, created_at: iso(m as number) }))
 
   const ev = (d: number, time: string, title: string, subtitle: string, tag: string, done = false) => ({
-    id: uuid(), user_id: uid, day: addDays(today, d), time, title, subtitle, tag, done,
-    created_at: iso(0),
+    id: uuid(), user_id: uid, day: addDays(today, d), time, title, subtitle, tag, done, created_at: iso(0),
   })
   const events = [
     ev(0, '06:45', 'Nage technique · 2,4 km', 'Piscine Georges-Vallerey · 1h00', 'nage', true),
@@ -90,9 +90,12 @@ function seedDb(): DB {
   }
 }
 
-let db: DB = seedDb()
-
 const cmp = (a: any, b: any) => (a < b ? -1 : a > b ? 1 : 0)
+
+interface Store {
+  db: DB
+  persist: () => void
+}
 
 class QB {
   private op: 'select' | 'insert' | 'update' | 'delete' | 'upsert' = 'select'
@@ -103,12 +106,11 @@ class QB {
   private ret = false
   private payload: any = null
   private conflict: string | null = null
-  constructor(private table: string) {}
+  constructor(private store: Store, private table: string) {}
 
-  select() {
-    if (this.op !== 'select') this.ret = true
-    return this
-  }
+  private get db() { return this.store.db }
+
+  select() { if (this.op !== 'select') this.ret = true; return this }
   insert(p: any) { this.op = 'insert'; this.payload = p; return this }
   upsert(p: any, opts?: { onConflict?: string }) { this.op = 'upsert'; this.payload = p; this.conflict = opts?.onConflict ?? null; return this }
   update(p: any) { this.op = 'update'; this.payload = p; return this }
@@ -120,25 +122,24 @@ class QB {
   single() { this.wantSingle = true; return this }
 
   private rows() {
-    let rows = db[this.table] ?? (db[this.table] = [])
-    for (const [t, c, v] of this.filters) {
-      rows = rows.filter((r) => (t === 'eq' ? r[c] === v : r[c] >= v))
-    }
+    let rows = this.db[this.table] ?? (this.db[this.table] = [])
+    for (const [t, c, v] of this.filters) rows = rows.filter((r) => (t === 'eq' ? r[c] === v : r[c] >= v))
     for (const [c, dir] of this.orders) rows = [...rows].sort((a, b) => cmp(a[c], b[c]) * dir)
     return rows
   }
 
   private run() {
-    const table = (db[this.table] = db[this.table] ?? [])
+    const table = (this.db[this.table] = this.db[this.table] ?? [])
     if (this.op === 'select') {
       const rows = this.rows()
-      if (this.wantMaybe) return { data: rows[0] ?? null, error: null }
-      if (this.wantSingle) return { data: rows[0] ?? null, error: null }
+      if (this.wantMaybe || this.wantSingle) return { data: rows[0] ?? null, error: null }
       return { data: rows, error: null }
     }
     if (this.op === 'insert') {
-      const row = { id: uuid(), ...this.payload }
+      // Mirror the DB defaults real Supabase would apply.
+      const row = { id: uuid(), created_at: new Date().toISOString(), ...this.payload }
       table.push(row)
+      this.store.persist()
       return { data: this.ret ? row : null, error: null }
     }
     if (this.op === 'upsert') {
@@ -146,42 +147,74 @@ class QB {
       const idx = table.findIndex((r) => keys.every((k) => r[k] === this.payload[k]))
       let row: Row
       if (idx >= 0) { row = { ...table[idx], ...this.payload }; table[idx] = row }
-      else { row = { id: uuid(), ...this.payload }; table.push(row) }
+      else { row = { id: uuid(), created_at: new Date().toISOString(), ...this.payload }; table.push(row) }
+      this.store.persist()
       return { data: this.ret ? row : null, error: null }
     }
     if (this.op === 'update') {
       for (const r of this.rows()) Object.assign(r, this.payload)
+      this.store.persist()
       return { data: null, error: null }
     }
     if (this.op === 'delete') {
       const doomed = new Set(this.rows())
-      db[this.table] = table.filter((r) => !doomed.has(r))
+      this.db[this.table] = table.filter((r) => !doomed.has(r))
+      this.store.persist()
       return { data: null, error: null }
     }
     return { data: null, error: null }
   }
 
-  then(
-    onfulfilled?: ((v: { data: any; error: null }) => any) | null,
-    onrejected?: ((e: any) => any) | null,
-  ) {
+  then(onfulfilled?: ((v: { data: any; error: null }) => any) | null, onrejected?: ((e: any) => any) | null) {
     return Promise.resolve(this.run()).then(onfulfilled ?? undefined, onrejected ?? undefined)
   }
 }
 
-const demoSession = { user: { id: uid, email: 'demo@cadence.app' }, access_token: 'demo' }
+export function createMemoryClient(opts: {
+  uid: string
+  email: string
+  storageKey?: string
+  initial: DB
+  onSignOut?: () => void
+}): any {
+  const { uid, email, storageKey, onSignOut } = opts
 
-export const demoClient: any = {
-  from: (table: string) => new QB(table),
-  rpc: async (fn: string) => {
-    if (fn === 'seed_demo_data' && (db.habits?.length ?? 0) === 0) db = seedDb()
-    return { data: null, error: null }
-  },
-  auth: {
-    getSession: async () => ({ data: { session: demoSession } }),
-    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-    signInWithPassword: async () => ({ error: null }),
-    signUp: async () => ({ data: { session: demoSession }, error: null }),
-    signOut: async () => {},
-  },
+  const load = (): DB => {
+    if (storageKey && typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(storageKey)
+      if (raw) {
+        try { return JSON.parse(raw) as DB } catch { /* fall through */ }
+      }
+    }
+    return opts.initial
+  }
+
+  const store: Store = {
+    db: load(),
+    persist() {
+      if (storageKey && typeof localStorage !== 'undefined') {
+        localStorage.setItem(storageKey, JSON.stringify(this.db))
+      }
+    },
+  }
+
+  const session = { user: { id: uid, email }, access_token: 'local' }
+
+  return {
+    from: (table: string) => new QB(store, table),
+    rpc: async (fn: string) => {
+      if (fn === 'seed_demo_data' && (store.db.habits?.length ?? 0) === 0) {
+        store.db = seedData(uid)
+        store.persist()
+      }
+      return { data: null, error: null }
+    },
+    auth: {
+      getSession: async () => ({ data: { session } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signInWithPassword: async () => ({ error: null }),
+      signUp: async () => ({ data: { session }, error: null }),
+      signOut: async () => { onSignOut?.() },
+    },
+  }
 }

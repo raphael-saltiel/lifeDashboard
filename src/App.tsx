@@ -4,6 +4,7 @@ import { serif, Icon } from './ui'
 import { bottomNav, sideNav, type Tab } from './data'
 import { useData } from './data/store'
 import { useAuth } from './auth/AuthContext'
+import { usesAccounts } from './lib/supabase'
 import { Agenda } from './sections/Agenda'
 import { Sport } from './sections/Sport'
 import { Habitudes } from './sections/Habitudes'
@@ -135,7 +136,7 @@ export default function App() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 12px' }}>
               <div style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: colors.faint, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {user?.email}
+                {usesAccounts ? user?.email : 'Données sur cet appareil'}
               </div>
               <button
                 onClick={() => go('reglages')}
@@ -145,14 +146,16 @@ export default function App() {
               >
                 <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" size={18} />
               </button>
-              <button
-                onClick={() => signOut()}
-                className="ghost-btn"
-                title="Se déconnecter"
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: colors.dim, borderRadius: 10, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={18} />
-              </button>
+              {usesAccounts && (
+                <button
+                  onClick={() => signOut()}
+                  className="ghost-btn"
+                  title="Se déconnecter"
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: colors.dim, borderRadius: 10, width: 30, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={18} />
+                </button>
+              )}
             </div>
           </div>
         </aside>

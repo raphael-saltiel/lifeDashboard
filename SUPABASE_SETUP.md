@@ -1,7 +1,19 @@
-# Brancher Cadence à Supabase
+# Brancher Cadence à Supabase (synchro multi-appareils)
 
 Cadence stocke tes données dans **ton propre projet Supabase** (base PostgreSQL +
-comptes). Compte gratuit largement suffisant. ~5 minutes.
+comptes), ce qui te donne la **synchronisation entre appareils** (téléphone ↔ PC).
+Compte gratuit largement suffisant. ~5 minutes.
+
+> **Plus de projet gratuit disponible ?** Le quota gratuit de Supabase est de
+> **2 projets par _organisation_**. Deux solutions :
+> 1. Crée une **nouvelle organisation** (gratuite) dans Supabase : tu récupères
+>    2 nouveaux emplacements de projet, sans rien payer.
+>    (Dashboard → sélecteur d'organisation en haut à gauche → « New organization ».)
+> 2. Ou **supprime / mets en pause** un ancien projet que tu n'utilises plus
+>    (Project Settings → General → Pause/Delete) pour libérer un emplacement.
+>
+> Aucun changement de code : dès que le `.env` pointe vers un projet, l'app passe
+> en mode synchronisé.
 
 ## 1. Créer le projet
 

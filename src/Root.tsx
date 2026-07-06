@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { AuthScreen } from './auth/AuthScreen'
 import { DataProvider, useData } from './data/store'
-import { ConfigScreen } from './screens/ConfigScreen'
 import { Loading } from './screens/Loading'
 import { Welcome } from './screens/Welcome'
 import App from './App'
@@ -28,7 +26,6 @@ function AuthGate() {
 }
 
 export default function Root() {
-  if (!isSupabaseConfigured) return <ConfigScreen />
   return (
     <AuthProvider>
       <AuthGate />

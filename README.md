@@ -34,24 +34,31 @@ you sign up, then add / edit / delete your own habits, notes, calendar events,
 training sessions, projects and budget — and it all persists and syncs across
 devices. Data is protected by row-level security (each account sees only its own).
 
-### Run it
+### Run it — three storage modes
 
 ```bash
 npm install
-
-# Preview instantly with in-memory demo data (no backend):
-VITE_DEMO=1 npm run dev
-
-# Real, persistent app — needs a Supabase project (see SUPABASE_SETUP.md):
-cp .env.example .env      # then fill in your Supabase URL + anon key
 npm run dev
 ```
 
+The app picks a backend automatically:
+
+| Mode | When | Persistence | Sync across devices |
+|------|------|-------------|---------------------|
+| **local** (default) | no env vars | this browser's `localStorage` | no (single device) |
+| **supabase** | `.env` has Supabase URL + key | PostgreSQL + accounts | **yes** |
+| **demo** | `VITE_DEMO=1` | in-memory, resets on reload | no |
+
+- **Zero-setup:** `npm run dev` → works immediately, data persists locally.
+- **Cross-device sync:** create a Supabase project, `cp .env.example .env`, paste
+  your URL + anon key → the app switches to the synced backend on next start.
+
 `npm run build` typechecks + builds; `npm run preview` serves the build.
 
-**Setup guide:** [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) — 5-minute walkthrough
-(create project, run `supabase/schema.sql`, paste keys). On first login you can
-seed realistic starter data or start blank.
+**Sync setup:** [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) — 5-minute walkthrough
+(create project, run `supabase/schema.sql`, paste keys). Out of free projects?
+The guide covers the free "new organization" trick. On first login you can seed
+realistic starter data or start blank.
 
 ### What's real
 

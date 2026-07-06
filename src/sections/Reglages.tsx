@@ -2,6 +2,7 @@ import { colors } from '../theme'
 import { Card, SectionHeader } from '../ui'
 import { useData } from '../data/store'
 import { useAuth } from '../auth/AuthContext'
+import { isLocal, LOCAL_STORAGE_KEY, usesAccounts } from '../lib/supabase'
 
 function Segmented<T extends string>({
   value,
@@ -65,7 +66,15 @@ export function Reglages() {
     <section
       style={{ display: 'flex', flexDirection: 'column', gap: 18, animation: 'fadeUp 0.5s ease both', maxWidth: 640 }}
     >
-      <SectionHeader eyebrow={user?.email ?? ''} title="Réglages" subtitle="Tes préférences, synchronisées avec ton compte." />
+      <SectionHeader
+        eyebrow={usesAccounts ? (user?.email ?? '') : 'Données sur cet appareil'}
+        title="Réglages"
+        subtitle={
+          usesAccounts
+            ? 'Tes préférences, synchronisées avec ton compte.'
+            : 'Tes données sont stockées dans ce navigateur.'
+        }
+      />
 
       <Card padding="6px 18px">
         <Row label="Vue par défaut du calendrier">
@@ -102,22 +111,46 @@ export function Reglages() {
         </Row>
       </Card>
 
-      <button
-        onClick={() => signOut()}
-        className="ghost-btn"
-        style={{
-          border: `1.5px solid ${colors.sand}`,
-          cursor: 'pointer',
-          background: colors.card,
-          color: '#BA5F41',
-          borderRadius: 16,
-          padding: '13px 18px',
-          fontSize: 14,
-          fontWeight: 600,
-        }}
-      >
-        Se déconnecter
-      </button>
+      {usesAccounts ? (
+        <button
+          onClick={() => signOut()}
+          className="ghost-btn"
+          style={{
+            border: `1.5px solid ${colors.sand}`,
+            cursor: 'pointer',
+            background: colors.card,
+            color: '#BA5F41',
+            borderRadius: 16,
+            padding: '13px 18px',
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          Se déconnecter
+        </button>
+      ) : isLocal ? (
+        <button
+          onClick={() => {
+            if (confirm('Effacer toutes tes données de cet appareil ? Cette action est irréversible.')) {
+              localStorage.removeItem(LOCAL_STORAGE_KEY)
+              location.reload()
+            }
+          }}
+          className="ghost-btn"
+          style={{
+            border: `1.5px solid ${colors.sand}`,
+            cursor: 'pointer',
+            background: colors.card,
+            color: '#BA5F41',
+            borderRadius: 16,
+            padding: '13px 18px',
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          Effacer mes données
+        </button>
+      ) : null}
     </section>
   )
 }
