@@ -26,39 +26,42 @@ The design medium is **HTML/CSS/JS** — these are prototypes, not production co
 
 ---
 
-## Implementation (React + Vite + TypeScript + Supabase)
+## Implementation (React + Vite + TypeScript)
 
 The `Cadence` design is implemented as a **real, data-backed app**, not a static
-mock. Every section reads and writes to a per-user Supabase (PostgreSQL) backend:
-you sign up, then add / edit / delete your own habits, notes, calendar events,
-training sessions, projects and budget — and it all persists and syncs across
-devices. Data is protected by row-level security (each account sees only its own).
+mock. Every section reads and writes a per-user backend: you sign up, then add /
+edit / delete your own habits, notes, calendar events, training sessions, projects
+and budget — and it all persists and (with a cloud backend) syncs across devices.
+Each account only sees its own data.
 
-### Run it — three storage modes
+### Run it — the app auto-selects a backend
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app picks a backend automatically:
-
 | Mode | When | Persistence | Sync across devices |
 |------|------|-------------|---------------------|
-| **local** (default) | no env vars | this browser's `localStorage` | no (single device) |
+| **firebase** | `.env` has Firebase config | Firestore + accounts | **yes** |
 | **supabase** | `.env` has Supabase URL + key | PostgreSQL + accounts | **yes** |
+| **local** (default) | no env vars | this browser's `localStorage` | no (single device) |
 | **demo** | `VITE_DEMO=1` | in-memory, resets on reload | no |
 
 - **Zero-setup:** `npm run dev` → works immediately, data persists locally.
-- **Cross-device sync:** create a Supabase project, `cp .env.example .env`, paste
-  your URL + anon key → the app switches to the synced backend on next start.
+- **Cross-device sync (recommended → Firebase):** `cp .env.example .env`, fill in
+  your Firebase config → the app switches to the synced backend on next start.
 
 `npm run build` typechecks + builds; `npm run preview` serves the build.
 
-**Sync setup:** [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) — 5-minute walkthrough
-(create project, run `supabase/schema.sql`, paste keys). Out of free projects?
-The guide covers the free "new organization" trick. On first login you can seed
-realistic starter data or start blank.
+**Sync setup guides** (each ~5 min, both end with pasting keys into `.env`):
+- [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md) — Firestore + Firebase Auth, no
+  "project limit". Security via [`firestore.rules`](./firestore.rules).
+- [`SUPABASE_SETUP.md`](./SUPABASE_SETUP.md) — Postgres; run `supabase/schema.sql`.
+
+On first login you can seed realistic starter data or start blank. All backends
+expose the same tiny query surface (see `src/lib/`), so sections and the data
+store are backend-agnostic.
 
 ### What's real
 
@@ -84,7 +87,9 @@ realistic starter data or start blank.
 - `src/data/store.tsx` — loads all entities and exposes CRUD actions (the data layer)
 - `src/data/derive.ts` — streaks, heatmap, training-week computed from raw rows
 - `src/sections/` — one component per screen, each consuming the store
-- `src/lib/` — Supabase client, date helpers, and the in-memory demo backend
+- `src/lib/` — backend selector (`supabase.ts`) + adapters: Firebase
+  (`firebaseClient.ts`), Supabase, and the in-memory/localStorage client
+  (`memoryClient.ts`); plus date helpers
 - `src/screens/` — config / loading / welcome gate screens
 - `src/components/kit.tsx`, `src/ui.tsx` — shared UI primitives
 - `src/theme.ts` — the warm palette and tag/status colors
