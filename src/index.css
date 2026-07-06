@@ -1,0 +1,90 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #f6efe4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+button,
+textarea,
+input {
+  font: inherit;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Interactions the prototype expressed via style-hover / style-active */
+
+.nav-side-btn {
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.nav-side-btn:not(.is-active):hover {
+  background: #f0e6d3;
+}
+
+.lift {
+  transition: transform 0.25s ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+}
+
+.habit-row {
+  transition: background 0.2s ease;
+}
+.habit-row:hover {
+  background: #fbf6ec;
+}
+
+.dark-btn {
+  transition: background 0.2s ease;
+}
+.dark-btn:hover {
+  background: #5a4b3c;
+}
+
+.scale-btn {
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.scale-btn:hover {
+  background: #5a4b3c;
+  transform: scale(1.03);
+}
+
+.ghost-btn {
+  transition: background 0.2s ease;
+}
+.ghost-btn:hover {
+  background: #f0e6d3;
+}
+
+.fab {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+}
+.fab:hover {
+  transform: scale(1.07);
+  background: #5a4b3c;
+}
+.fab:active {
+  transform: scale(0.95);
+}

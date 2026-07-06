@@ -23,3 +23,27 @@ The design medium is **HTML/CSS/JS** — these are prototypes, not production co
 - `README.md` — this file
 - `chats/` — conversation transcripts (read these!)
 - `project/` — the `Crée le design d'un dashboard de vie personnel, usage quotidien, mobile-first ma` project files (HTML prototypes, assets, components)
+
+---
+
+## Implementation (React + Vite + TypeScript)
+
+The design has been implemented as an interactive React app that recreates the
+`Cadence` prototype pixel-for-pixel. All seven sections are built and wired to
+working navigation (sidebar on desktop ≥900px, bottom tabs on mobile), plus the
+global floating quick-note button and overlay.
+
+```bash
+npm install
+npm run dev      # dev server (Vite)
+npm run build    # typecheck + production build
+npm run preview  # serve the production build
+```
+
+Source layout:
+
+- `src/App.tsx` — app shell: state, routing, sidebar, bottom nav, FAB, note overlay
+- `src/sections/` — one component per screen (Agenda, Sport, Habitudes, Sante, Finances, Projets, Notes, Plus)
+- `src/data.ts` — mock content (events, habits, finances, projects, notes) and settings defaults
+- `src/theme.ts` — the warm palette and tag/status colors
+- `src/ui.tsx` — shared primitives (`Icon`, `Card`, `SectionHeader`)
